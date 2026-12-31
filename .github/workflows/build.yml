@@ -78,4 +78,4 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$env:VSCODE_VERSION-$env:GITHUB_RUN_NUMBER" vscode/.build/win32-x64/user-setup/MatCodeSetup.exe --title "MatCode $env:VSCODE_VERSION" --notes "Windows 64-bit installer. Built from Code - OSS (MIT)."
+        run: gh release create "v1.0.$env:GITHUB_RUN_NUMBER" vscode/.build/win32-x64/user-setup/MatCodeSetup.exe --title "MatCode 1.0.$env:GITHUB_RUN_NUMBER" --notes "Windows 64-bit installer. Built from Code - OSS $env:VSCODE_VERSION (MIT)."

@@ -8,9 +8,9 @@ function escapeHtml(text) {
 	return String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 }
 
-/** Release tags look like v1.151.1-7, where 7 is the build number. */
+/** Release tags look like v1.0.7, where 7 is the build number. */
 function isNewer(tag, currentBuild) {
-	const match = /-(\d+)$/.exec(tag);
+	const match = /^v1\.0\.(\d+)$/.exec(tag);
 	return !!match && Number(match[1]) > currentBuild;
 }
 
