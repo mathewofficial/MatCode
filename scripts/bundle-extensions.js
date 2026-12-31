@@ -1,5 +1,5 @@
 // Downloads extensions from Open VSX into a built MatCode.
-// Usage: node scripts/bundle-extensions.js <resources/app/extensions>
+// Usage: node scripts/bundle-extensions.js <resources/app/extensions> <win32-x64|darwin-arm64|darwin-x64>
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -13,7 +13,7 @@ const EXTENSIONS = [
 ];
 
 // Windows' own tar can unpack zip files; the one from Git cannot.
-const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'bsdtar';
+const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar'; // macOS tar is bsdtar, which unpacks zip files
 
 async function get(url) {
 	const response = await fetch(url);
@@ -23,18 +23,21 @@ async function get(url) {
 	return response;
 }
 
-async function metadata(id) {
+async function metadata(id, platform) {
 	const api = `https://open-vsx.org/api/${id.replace('.', '/')}`;
-	const windows = await fetch(`${api}/win32-x64/latest`);
-	return windows.ok ? windows.json() : (await get(`${api}/latest`)).json();
+	const native = await fetch(`${api}/${platform}/latest`);
+	return native.ok ? native.json() : (await get(`${api}/latest`)).json();
 }
 
-async function main(target) {
+async function main(target, platform) {
+	if (!platform) {
+		throw new Error('Missing platform, for example win32-x64');
+	}
 	if (!fs.existsSync(target)) {
 		throw new Error(`No such folder: ${target}`);
 	}
 	for (const id of EXTENSIONS) {
-		const info = await metadata(id);
+		const info = await metadata(id, platform);
 		const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vsix-'));
 		const vsix = path.join(work, 'extension.vsix');
 		fs.writeFileSync(vsix, Buffer.from(await (await get(info.files.download)).arrayBuffer()));
@@ -45,7 +48,7 @@ async function main(target) {
 	}
 }
 
-main(path.resolve(process.argv[2])).catch(error => {
+main(path.resolve(process.argv[2]), process.argv[3]).catch(error => {
 	console.error(error);
 	process.exit(1);
 });

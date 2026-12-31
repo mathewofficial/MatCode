@@ -1,4 +1,4 @@
-name: Build MatCode for Windows
+name: Build MatCode
 
 on:
   workflow_dispatch:
@@ -65,7 +65,7 @@ jobs:
           }
           Invoke-Gulp vscode-win32-x64-min
           Invoke-Gulp vscode-win32-x64-inno-updater
-          node ../scripts/bundle-extensions.js ../VSCode-win32-x64/resources/app/extensions
+          node ../scripts/bundle-extensions.js ../VSCode-win32-x64/resources/app/extensions win32-x64
           if ($LASTEXITCODE -ne 0) { throw 'bundling extensions failed' }
           Invoke-Gulp vscode-win32-x64-user-setup
 
@@ -75,7 +75,89 @@ jobs:
           path: vscode/.build/win32-x64/user-setup/MatCodeSetup.exe
           if-no-files-found: error
 
+  macos:
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 350
+    env:
+      npm_config_arch: ${{ matrix.arch }}
+      VSCODE_ARCH: ${{ matrix.arch }}
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      FOUNDRY_LOCAL_SKIP_INSTALL: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download VS Code source (MIT)
+        run: git clone --depth 1 --branch "$VSCODE_VERSION" https://github.com/microsoft/vscode vscode
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: vscode/.nvmrc
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install pnpm
+        working-directory: vscode
+        run: npm install -g "$(node -p "require('./package.json').packageManager")"
+
+      - name: Install dependencies
+        working-directory: vscode
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply MatCode branding
+        run: node scripts/apply-branding.js vscode
+
+      - name: Build MatCode
+        working-directory: vscode
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm run gulp "vscode-darwin-$VSCODE_ARCH-min"
+
+      - name: Add extensions, sign and test
+        run: |
+          app="VSCode-darwin-$VSCODE_ARCH/MatCode.app"
+          node scripts/bundle-extensions.js "$app/Contents/Resources/app/extensions" "darwin-$VSCODE_ARCH"
+          # Ad-hoc signature: required to run on Apple Silicon.
+          codesign --force --deep --sign - "$app"
+          codesign --verify "$app"
+          "$app/Contents/Resources/app/bin/code" --version
+
+      - name: Make disk image
+        run: |
+          mkdir dmg
+          ditto "VSCode-darwin-$VSCODE_ARCH/MatCode.app" dmg/MatCode.app
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname MatCode -srcfolder dmg -ov -format UDZO "MatCode-macOS-$VSCODE_ARCH.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MatCode-macOS-${{ matrix.arch }}
+          path: MatCode-macOS-${{ matrix.arch }}.dmg
+          if-no-files-found: error
+
+  release:
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v1.0.$env:GITHUB_RUN_NUMBER" vscode/.build/win32-x64/user-setup/MatCodeSetup.exe --title "MatCode 1.0.$env:GITHUB_RUN_NUMBER" --notes "Windows 64-bit installer. Built from Code - OSS $env:VSCODE_VERSION (MIT)."
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "v1.0.$GITHUB_RUN_NUMBER" files/* --title "MatCode 1.0.$GITHUB_RUN_NUMBER" --notes "Windows: MatCodeSetup.exe. Mac with Apple chip: MatCode-macOS-arm64.dmg. Intel Mac: MatCode-macOS-x64.dmg. Built from Code - OSS $VSCODE_VERSION (MIT)."

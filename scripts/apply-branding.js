@@ -26,6 +26,9 @@ Object.assign(product, {
 	win32x64AppId: '{{5B0E7C1A-3F4D-4E8B-9C21-7A6D2F1E8B40}',
 	win32x64UserAppId: '{{A9D24F63-1C7E-4B5A-8E0F-62C3B9D4A715}',
 	urlProtocol: 'matcode',
+	darwinBundleIdentifier: 'com.matmatofficial.matcode',
+	darwinProfileUUID: '7C1E9A52-4B8D-4F36-A0E2-93D5B6C8F147',
+	darwinProfilePayloadUUID: '2F6A4D18-9C3B-4E75-B1A9-58E0C7D2F364',
 	reportIssueUrl: 'https://github.com/mathewofficial/matcode/issues/new',
 	// Microsoft's Marketplace is only for Microsoft products, so use Open VSX.
 	extensionsGallery: {
@@ -43,6 +46,7 @@ function copy(from, to) {
 copy('matcode.ico', 'resources/win32/code.ico');
 copy('matcode_150x150.png', 'resources/win32/code_150x150.png');
 copy('matcode_70x70.png', 'resources/win32/code_70x70.png');
+copy('matcode.icns', 'resources/darwin/code.icns');
 copy('matcode.svg', 'src/vs/workbench/browser/media/code-icon.svg');
 
 function replace(file, search, value) {

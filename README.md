@@ -1,8 +1,8 @@
 # MatCode
 
-MatCode is a code editor for Windows, built from the open-source Code - OSS project (MIT).
+MatCode is a code editor for Windows and macOS, built from the open-source Code - OSS project (MIT).
 
-**Download:** get `MatCodeSetup.exe` from [Releases](https://github.com/mathewofficial/matcode/releases/latest).
+**Download:** from [Releases](https://github.com/mathewofficial/matcode/releases/latest), get `MatCodeSetup.exe` (Windows), `MatCode-macOS-arm64.dmg` (Apple chip) or `MatCode-macOS-x64.dmg` (Intel Mac).
 
 Extensions come from [Open VSX](https://open-vsx.org).
 
