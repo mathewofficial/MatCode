@@ -1,0 +1,79 @@
+name: Build MatCode for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build.yml', 'scripts/**', 'branding/**']
+
+permissions:
+  contents: write
+
+env:
+  VSCODE_VERSION: '1.151.1'
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 350
+    env:
+      npm_config_arch: x64
+      VSCODE_ARCH: x64
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      FOUNDRY_LOCAL_SKIP_INSTALL: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download VS Code source (MIT)
+        run: git clone --depth 1 --branch $env:VSCODE_VERSION https://github.com/microsoft/vscode vscode
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: vscode/.nvmrc
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install pnpm
+        working-directory: vscode
+        run: |
+          $pm = (Get-Content package.json | ConvertFrom-Json).packageManager
+          npm install -g $pm
+
+      - name: Install dependencies
+        working-directory: vscode
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply MatCode branding
+        run: node scripts/apply-branding.js vscode
+
+      - name: Build MatCode
+        working-directory: vscode
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          $env:PATH = "$($signtool.DirectoryName);$env:PATH"
+          function Invoke-Gulp($task) {
+            pnpm run gulp $task
+            if ($LASTEXITCODE -ne 0) { throw "gulp $task failed" }
+          }
+          Invoke-Gulp vscode-win32-x64-min
+          Invoke-Gulp vscode-win32-x64-inno-updater
+          Invoke-Gulp vscode-win32-x64-user-setup
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MatCodeSetup
+          path: vscode/.build/win32-x64/user-setup/MatCodeSetup.exe
+          if-no-files-found: error
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$env:VSCODE_VERSION-$env:GITHUB_RUN_NUMBER" vscode/.build/win32-x64/user-setup/MatCodeSetup.exe --title "MatCode $env:VSCODE_VERSION" --notes "Windows 64-bit installer. Built from Code - OSS (MIT)."
