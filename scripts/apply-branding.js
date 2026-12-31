@@ -58,3 +58,12 @@ replace('build/win32/code.iss', 'OutputBaseFilename=VSCodeSetup', 'OutputBaseFil
 
 // The built-in Copilot extension is not part of MatCode.
 fs.rmSync(path.join(root, 'extensions', 'copilot'), { recursive: true, force: true });
+
+// MatCode's own built-in extension: theme, welcome screen and update check.
+const extension = path.join(root, 'extensions', 'matcode');
+fs.cpSync(path.join(__dirname, '..', 'extension'), extension, { recursive: true });
+fs.mkdirSync(path.join(extension, 'media'), { recursive: true });
+fs.copyFileSync(path.join(__dirname, '..', 'logo.png'), path.join(extension, 'media', 'logo.png'));
+fs.writeFileSync(path.join(extension, 'build.json'), JSON.stringify({ build: Number(process.env.GITHUB_RUN_NUMBER || 0) }) + '\n');
+
+replace('src/vs/workbench/services/themes/common/workbenchThemeService.ts', "COLOR_THEME_DARK = 'Dark 2026'", "COLOR_THEME_DARK = 'MatCode Green'");

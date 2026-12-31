@@ -1,0 +1,28 @@
+{
+	"name": "matcode",
+	"displayName": "MatCode",
+	"description": "MatCode theme, welcome screen and update check",
+	"publisher": "matcode",
+	"version": "1.0.0",
+	"engines": { "vscode": "*" },
+	"main": "./extension.js",
+	"activationEvents": ["onStartupFinished"],
+	"contributes": {
+		"themes": [{ "id": "MatCode Green", "label": "MatCode Green", "uiTheme": "vs-dark", "path": "./themes/matcode-green.json" }],
+		"commands": [
+			{ "command": "matcode.welcome", "title": "MatCode: Welcome" },
+			{ "command": "matcode.checkForUpdates", "title": "MatCode: Check for Updates" }
+		],
+		"configuration": {
+			"title": "MatCode",
+			"properties": {
+				"matcode.showWelcome": { "type": "boolean", "default": true, "description": "Show the MatCode welcome screen on startup." },
+				"matcode.checkForUpdates": { "type": "boolean", "default": true, "description": "Tell me when there is a new MatCode release." }
+			}
+		},
+		"configurationDefaults": {
+			"workbench.colorTheme": "MatCode Green",
+			"workbench.startupEditor": "none"
+		}
+	}
+}

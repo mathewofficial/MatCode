@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/build.yml', 'scripts/**', 'branding/**']
+    paths: ['.github/workflows/build.yml', 'scripts/**', 'branding/**', 'extension/**', 'logo.png']
 
 permissions:
   contents: write
@@ -65,6 +65,8 @@ jobs:
           }
           Invoke-Gulp vscode-win32-x64-min
           Invoke-Gulp vscode-win32-x64-inno-updater
+          node ../scripts/bundle-extensions.js ../VSCode-win32-x64/resources/app/extensions
+          if ($LASTEXITCODE -ne 0) { throw 'bundling extensions failed' }
           Invoke-Gulp vscode-win32-x64-user-setup
 
       - uses: actions/upload-artifact@v4
